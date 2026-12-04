@@ -139,15 +139,27 @@ Before a real (non-dry) run, point the pipeline at your Teradata system:
 
 - Set `TD_SERVER` in `config/pipeline_config.cfg` (it is fixed there and not
   read from the environment).
-- `export TD_USERNAME=<service account>` (defaults to `svc_etl_pipeline`).
+- `export TD_USERNAME=your_service_account` (defaults to `svc_etl_pipeline`).
 - Replace the `{SAS004}XXXXXXXXXXXXXXXXXXXXXXXX` password placeholders in
   `sas/macros/connect_teradata.sas` and the `connect to teradata` statements in
   the four `sas/0*_sas_*.sas` programs with your own `PROC PWENCODE` output.
+  Do not commit them, and on a shared host keep the checkout private
+  (`chmod -R go-rwx /opt/etl/retail_banking_analytics`).
+- The `connect to teradata` statements read the SAS macro variables
+  `&TD_SERVER.` and `&TD_USERNAME.`, which the scripts do not set. Define them
+  in the autoexec named by `SAS_AUTOEXEC` in `config/pipeline_config.cfg`, e.g.
+  `%let TD_SERVER = %sysget(TD_SERVER);` and
+  `%let TD_USERNAME = %sysget(TD_USERNAME);`.
+- Create the data product tables with `ddl/02_data_product_tables.sql` (the
+  staging tables are recreated each run). The BTEQ scripts also insert into
+  `ETL_STAGING_DB.ETL_RUN_LOG`, which must already exist; no DDL for it ships
+  in `ddl/`.
 
 ## Running the Pipeline
 
 Run these from `/opt/etl/retail_banking_analytics`. `--dry-run` needs only
-bash; the other commands need `bteq` on `PATH` and SAS installed at the
+bash. Every other command needs `bteq` on `PATH` (post-run validation uses it
+even with `--skip-bteq`); all but `--skip-sas` also need SAS installed at the
 `SAS_HOME` set in `config/pipeline_config.cfg` (see Prerequisites).
 
 ```bash
