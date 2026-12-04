@@ -126,11 +126,12 @@ The scripts expect the repository at `/opt/etl/retail_banking_analytics`:
 `PIPELINE_HOME` in `config/pipeline_config.cfg` and the SAS `%include` paths
 point there, and every command below (including `--dry-run`) creates
 `/opt/etl/retail_banking_analytics/logs` first. A non-root user needs that
-directory created before the first run:
+directory created and owned before the first run (only the checkout directory
+changes owner, not `/opt/etl`):
 
 ```bash
-sudo mkdir -p /opt/etl
-sudo chown "$USER" /opt/etl
+sudo mkdir -p /opt/etl/retail_banking_analytics
+sudo chown "$USER" /opt/etl/retail_banking_analytics
 git clone https://github.com/COG-GTM/retail-banking-analytics-pipeline.git /opt/etl/retail_banking_analytics
 cd /opt/etl/retail_banking_analytics
 ```
@@ -151,9 +152,11 @@ Before a real (non-dry) run, point the pipeline at your Teradata system:
   `%let TD_SERVER = %sysget(TD_SERVER);` and
   `%let TD_USERNAME = %sysget(TD_USERNAME);`.
 - Create the data product tables with `ddl/02_data_product_tables.sql` (the
-  staging tables are recreated each run). The BTEQ scripts also insert into
-  `ETL_STAGING_DB.ETL_RUN_LOG`, which must already exist; no DDL for it ships
-  in `ddl/`.
+  staging tables are recreated each run). No DDL ships in `ddl/` for two
+  tables that must already exist: `ETL_STAGING_DB.ETL_RUN_LOG` (the BTEQ
+  scripts insert `JOB_NAME`, `STEP_NAME`, `STATUS`, `ROW_COUNT`, `START_TS`,
+  `END_TS`) and `CORE_BANKING_DB.CUSTOMER_BUREAU_SCORES` (read by
+  `bteq/03_stg_risk_factors.bteq`).
 
 ## Running the Pipeline
 
@@ -180,9 +183,11 @@ even with `--skip-bteq`); all but `--skip-sas` also need SAS installed at the
 
 - **Teradata**: BTEQ client (TTU 17.x+), service account with SELECT on source DBs
   and ALL on staging/data product DBs
-- **SAS**: SAS 9.4 M7+ with Base SAS, SAS/STAT, SAS/ACCESS Interface to Teradata
+- **SAS**: SAS 9.4 M7+ with Base SAS, SAS/STAT, SAS/ACCESS Interface to Teradata;
+  `SAS_HOME`, `SAS_CONFIG` (must contain `sasv9.cfg`) and `SAS_AUTOEXEC` in
+  `config/pipeline_config.cfg` must match your install
 - **Shell**: bash 4+, `envsubst` (from gettext), `git`, and `sudo` (or root)
-  to create `/opt/etl`
+  to create `/opt/etl/retail_banking_analytics`
 
 ## Reference Repositories
 
