@@ -132,6 +132,7 @@ changes owner, not `/opt/etl`):
 ```bash
 sudo mkdir -p /opt/etl/retail_banking_analytics
 sudo chown "$USER" /opt/etl/retail_banking_analytics
+chmod 700 /opt/etl/retail_banking_analytics   # keep the credentials added below private
 git clone https://github.com/COG-GTM/retail-banking-analytics-pipeline.git /opt/etl/retail_banking_analytics
 cd /opt/etl/retail_banking_analytics
 ```
@@ -146,15 +147,17 @@ Before a real (non-dry) run, point the pipeline at your Teradata system:
 - Replace the `{SAS004}XXXXXXXXXXXXXXXXXXXXXXXX` password placeholders in
   `sas/macros/connect_teradata.sas` and the `connect to teradata` statements in
   the four `sas/0*_sas_*.sas` programs with your own `PROC PWENCODE` output.
-  Do not commit them, and on a shared host keep the checkout private
-  (`chmod -R go-rwx /opt/etl/retail_banking_analytics`).
+  Do not commit them; the `chmod 700` above keeps them unreadable to other
+  local users.
 - The `connect to teradata` statements read the SAS macro variables
   `&TD_SERVER.` and `&TD_USERNAME.`, which the scripts do not set. Define them
   in the autoexec named by `SAS_AUTOEXEC` in `config/pipeline_config.cfg`, e.g.
   `%let TD_SERVER = %sysget(TD_SERVER);` and
   `%let TD_USERNAME = %sysget(TD_USERNAME);`.
 - Create the data product tables with `ddl/02_data_product_tables.sql` (the
-  staging tables are recreated each run). No DDL ships in `ddl/` for two
+  staging tables are recreated each run). Its `TRANSACTION_ANALYTICS` table
+  ends with `PARTITION BY COLUMN(REPORTING_PERIOD VARCHAR(7))`, which is not
+  valid Teradata syntax; correct or drop that clause first. No DDL ships in `ddl/` for two
   tables that must already exist: `ETL_STAGING_DB.ETL_RUN_LOG` (the BTEQ
   scripts insert `JOB_NAME`, `STEP_NAME`, `STATUS`, `ROW_COUNT`, `START_TS`,
   `END_TS`) and `CORE_BANKING_DB.CUSTOMER_BUREAU_SCORES` (read by
