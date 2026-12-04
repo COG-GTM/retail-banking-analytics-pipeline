@@ -141,6 +141,8 @@ Before a real (non-dry) run, point the pipeline at your Teradata system:
 - Set `TD_SERVER` in `config/pipeline_config.cfg` (it is fixed there and not
   read from the environment).
 - `export TD_USERNAME=your_service_account` (defaults to `svc_etl_pipeline`).
+  The SAS `connect to teradata` statements hard-code `logmech=LDAP`, so the
+  account must sign in with LDAP whatever `TD_LOGMECH` says.
 - Replace the `{SAS004}XXXXXXXXXXXXXXXXXXXXXXXX` password placeholders in
   `sas/macros/connect_teradata.sas` and the `connect to teradata` statements in
   the four `sas/0*_sas_*.sas` programs with your own `PROC PWENCODE` output.
