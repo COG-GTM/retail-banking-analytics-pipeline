@@ -34,8 +34,13 @@ pipelines, producing a final set of certified **data product** tables.
 ## Directory Structure
 
 ```
-demo/
+retail-banking-analytics-pipeline/
 ├── README.md                              # This file
+├── export_data.py                         # Sample-data generator (needs local/duckdb/, not on main)
+├── data/
+│   ├── 01_source_tables/                  # Sample source table CSVs
+│   ├── 02_bteq_staging/                   # Sample BTEQ staging output CSVs
+│   └── 03_sas_data_products/              # Sample SAS data product CSVs
 ├── config/
 │   └── pipeline_config.cfg                # Environment variables, DB refs, paths
 ├── ddl/
@@ -115,7 +120,35 @@ Four certified data product tables in `DATA_PRODUCTS_DB`:
 | **CUSTOMER_RISK_SCORES** | Composite risk scores with probability of default | Credit, Collections |
 | **CUSTOMER_MASTER_PROFILE** | Golden record joining all products | Enterprise-wide |
 
+## Setup
+
+The scripts expect the repository at `/opt/etl/retail_banking_analytics`:
+`PIPELINE_HOME` in `config/pipeline_config.cfg` and the SAS `%include` paths
+point there, and every command below (including `--dry-run`) creates
+`/opt/etl/retail_banking_analytics/logs` first. A non-root user needs that
+directory created before the first run:
+
+```bash
+sudo mkdir -p /opt/etl
+sudo chown "$USER" /opt/etl
+git clone https://github.com/COG-GTM/retail-banking-analytics-pipeline.git /opt/etl/retail_banking_analytics
+cd /opt/etl/retail_banking_analytics
+```
+
+Before a real (non-dry) run, point the pipeline at your Teradata system:
+
+- Set `TD_SERVER` in `config/pipeline_config.cfg` (it is fixed there and not
+  read from the environment).
+- `export TD_USERNAME=<service account>` (defaults to `svc_etl_pipeline`).
+- Replace the `{SAS004}XXXXXXXXXXXXXXXXXXXXXXXX` password placeholders in
+  `sas/macros/connect_teradata.sas` and the `connect to teradata` statements in
+  the four `sas/0*_sas_*.sas` programs with your own `PROC PWENCODE` output.
+
 ## Running the Pipeline
+
+Run these from `/opt/etl/retail_banking_analytics`. `--dry-run` needs only
+bash; the other commands need `bteq` on `PATH` and SAS installed at the
+`SAS_HOME` set in `config/pipeline_config.cfg` (see Prerequisites).
 
 ```bash
 # Full end-to-end run
@@ -136,7 +169,8 @@ Four certified data product tables in `DATA_PRODUCTS_DB`:
 - **Teradata**: BTEQ client (TTU 17.x+), service account with SELECT on source DBs
   and ALL on staging/data product DBs
 - **SAS**: SAS 9.4 M7+ with Base SAS, SAS/STAT, SAS/ACCESS Interface to Teradata
-- **Shell**: bash 4+, `envsubst` (from gettext)
+- **Shell**: bash 4+, `envsubst` (from gettext), `git`, and `sudo` (or root)
+  to create `/opt/etl`
 
 ## Reference Repositories
 
