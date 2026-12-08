@@ -136,9 +136,31 @@
 
 ## Scheduling
 
-Typical cron schedule for daily execution:
+Typical cron schedule for daily execution. Before installing it:
+
+- The checkout must be at `/opt/etl/retail_banking_analytics` and owned by the
+  account whose crontab runs the job (`PIPELINE_HOME` is fixed in
+  `config/pipeline_config.cfg`).
+- Create the log directory once. cron opens `logs/cron.log` before the script
+  starts, and the script only creates `logs/` itself, so on a fresh checkout the
+  job never runs and nothing is logged:
+
+  ```bash
+  mkdir -p /opt/etl/retail_banking_analytics/logs
+  ```
+
+- cron runs with `PATH=/usr/bin:/bin` and does not read your shell profile, so
+  set `PATH` to include the directory holding `bteq`, and set `TD_USERNAME` (it
+  otherwise falls back to `svc_etl_pipeline`). A real run also needs Teradata
+  and SAS as listed in the README Prerequisites.
+
+Edit the crontab of the account that owns the checkout with `crontab -e`:
 
 ```
+# Add the directory that holds bteq (cron does not allow comments after a value)
+PATH=/usr/local/bin:/usr/bin:/bin
+TD_USERNAME=<your Teradata user>
+
 # M  H  DOM MON DOW  COMMAND
   0  2  *   *   *    /opt/etl/retail_banking_analytics/orchestration/run_full_pipeline.sh >> /opt/etl/retail_banking_analytics/logs/cron.log 2>&1
 ```
